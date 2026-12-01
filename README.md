@@ -89,6 +89,8 @@ Pre-compiled standalone binaries and packages are available on the [**GitHub Rel
 | **macOS Apple Silicon (M1/M2/M3/M4)** | `open-firenet-installer-macos-arm64` | Standalone Mach-O arm64 |
 | **macOS Intel (x86_64)** | `open-firenet-installer-macos-x86_64` | Standalone Mach-O x86_64 |
 
+The Linux builds need glibc 2.35 or later (Ubuntu 22.04, Debian 12, Linux Mint 21 or later).
+
 > [!IMPORTANT]
 > **Your computer may warn you at the first start.** The installer is not signed with a paid publisher certificate, so Windows and macOS do not know it. This is expected.
 > - **Windows**: on the blue "Windows protected your PC" screen (Microsoft Defender SmartScreen), click **More info**, then **Run anyway**.

@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             binary_name: open-firenet-installer
             asset_name: open-firenet-installer-linux-x86_64
@@ -85,20 +85,20 @@ jobs:
         run: npm run build
 
       - name: Cache APT packages
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-22.04'
         uses: actions/cache@v4
         with:
           path: /var/cache/apt/archives
-          key: apt-release-${{ runner.os }}
+          key: apt-release-${{ matrix.os }}
 
       - name: Install Linux dependencies
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libudev-dev pkg-config librsvg2-dev patchelf
 
       - name: Build release binary and packages (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-22.04'
         env:
           DISABLE_COPYRIGHT_FILES_DEPLOYMENT: '1'
         run: |
@@ -115,7 +115,7 @@ jobs:
 
       # Validation stricte des binaires et paquets (Smoke Tests)
       - name: Validate Linux Binary and Packages
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-22.04'
         run: |
           BIN="target/${{ matrix.target }}/release/${{ matrix.binary_name }}"
           test -f "$BIN" || { echo "::error::Binary not found at $BIN"; exit 1; }
@@ -126,6 +126,10 @@ jobs:
           chmod +x "$BIN"
           "$BIN" --version
           "$BIN" --help
+          # Built on Ubuntu 22.04 so that it runs on older systems (issue #163): fail if it asks for a newer glibc.
+          GLIBC_MAX=$(objdump -T "$BIN" | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -n 1)
+          echo "Highest glibc symbol: $GLIBC_MAX"
+          test "$(printf '%s\n' "$GLIBC_MAX" GLIBC_2.35 | sort -V | tail -n 1)" = GLIBC_2.35 || { echo "::error::Binary needs $GLIBC_MAX, newer than 2.35"; exit 1; }
 
           APPIMAGE=$(find target/${{ matrix.target }}/release/bundle/appimage -name "*.AppImage" | head -n 1)
           test -f "$APPIMAGE" || { echo "::error::AppImage not found"; exit 1; }
@@ -175,7 +179,7 @@ jobs:
           mkdir -p release-dist
           cp "target/${{ matrix.target }}/release/${{ matrix.binary_name }}" "release-dist/${{ matrix.asset_name }}"
           chmod +x "release-dist/${{ matrix.asset_name }}" || true
-          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+          if [ "${{ matrix.os }}" = "ubuntu-22.04" ]; then
             APPIMAGE=$(find target/${{ matrix.target }}/release/bundle/appimage -name "*.AppImage" | head -n 1)
             if [ -n "$APPIMAGE" ]; then
               cp "$APPIMAGE" "release-dist/open-firenet-installer-linux-x86_64.AppImage"

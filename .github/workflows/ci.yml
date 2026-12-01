@@ -125,7 +125,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             binary_name: open-firenet-installer
           - os: windows-latest
@@ -160,14 +160,14 @@ jobs:
           workspaces: ". -> target"
 
       - name: Cache APT packages
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-22.04'
         uses: actions/cache@v4
         with:
           path: /var/cache/apt/archives
-          key: apt-linux-${{ runner.os }}
+          key: apt-linux-${{ matrix.os }}
 
       - name: Install Linux build dependencies
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libudev-dev pkg-config
@@ -177,7 +177,7 @@ jobs:
 
       # Validation approfondie des binaires produits (Sanity & Smoke Tests)
       - name: Validate Linux Binary
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-22.04'
         run: |
           BIN="target/${{ matrix.target }}/release/${{ matrix.binary_name }}"
           echo "=== 1. Vérification d'existence et de taille ==="

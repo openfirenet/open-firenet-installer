@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- Linux: the AppImage, the .deb package and the plain program did not start on systems older than a few months, such as Linux Mint 22 or Ubuntu 24.04 ("GLIBC_2.43 not found"). They are now built to run on Ubuntu 22.04, Debian 12, Linux Mint 21 and later. (#163)
+
 ## v1.14.0 (2026-11-16)
 
 ### New
