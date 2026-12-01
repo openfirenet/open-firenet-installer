@@ -173,6 +173,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libudev-dev pkg-config
 
       - name: Build binary (${{ matrix.target }})
+        env:
+          # C code of the dependencies (the TLS library ring) for any x86-64 CPU, without AVX (issue #163).
+          CFLAGS_x86_64_unknown_linux_gnu: -march=x86-64
         run: cargo build --release --target ${{ matrix.target }}
 
       # Validation approfondie des binaires produits (Sanity & Smoke Tests)
@@ -197,6 +200,7 @@ jobs:
           chmod +x "$BIN"
           "$BIN" --version
           "$BIN" --help
+          scripts/check_no_avx.sh "$BIN"
 
           echo "=== 4. SHA256 Checksum ==="
           sha256sum "$BIN"
