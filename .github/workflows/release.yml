@@ -101,6 +101,8 @@ jobs:
         if: matrix.os == 'ubuntu-22.04'
         env:
           DISABLE_COPYRIGHT_FILES_DEPLOYMENT: '1'
+          # C code of the dependencies (the TLS library ring) for any x86-64 CPU, without AVX (issue #163).
+          CFLAGS_x86_64_unknown_linux_gnu: -march=x86-64
         run: |
           npx tauri build --target ${{ matrix.target }} --bundles deb,appimage
 
@@ -130,6 +132,7 @@ jobs:
           GLIBC_MAX=$(objdump -T "$BIN" | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -n 1)
           echo "Highest glibc symbol: $GLIBC_MAX"
           test "$(printf '%s\n' "$GLIBC_MAX" GLIBC_2.35 | sort -V | tail -n 1)" = GLIBC_2.35 || { echo "::error::Binary needs $GLIBC_MAX, newer than 2.35"; exit 1; }
+          scripts/check_no_avx.sh "$BIN"
 
           APPIMAGE=$(find target/${{ matrix.target }}/release/bundle/appimage -name "*.AppImage" | head -n 1)
           test -f "$APPIMAGE" || { echo "::error::AppImage not found"; exit 1; }
