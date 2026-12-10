@@ -33,7 +33,7 @@ struct Cli {
     #[arg(long)]
     cli: bool,
 
-    /// Language of the texts: fr, en, de or it (default: the system's, else French)
+    /// Language of the texts: fr, en, de, it or es (default: the system's, else French)
     #[arg(short, long)]
     lang: Option<String>,
 

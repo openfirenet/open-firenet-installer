@@ -62,6 +62,8 @@ Records what the stove reports during a heating cycle to a file you can attach t
 - **⚡ USB Serial Flasher with Two Modes, Chosen for You**: the installer reads the dongle you plug in (chip, flash size, partition table) and preselects the right mode.
   - **First installation** (offset `0x0000`): Flashes a complete image onto a new ESP32-S3, or one holding something else, and then takes you to the Wi-Fi setup.
   - **Update** (offset `0x10000`): Updates the firmware while preserving your stored Wi-Fi credentials and configuration.
+- **🧠 PSRAM Boards**: when it probes the dongle (over USB, or over Wi-Fi before a wireless update), the installer detects its PSRAM. A board with 8 or 16 MB of octal PSRAM gets the PSRAM build of the firmware, other boards the standard build. Boards with 2 MB of quad PSRAM (such as the ESP32-S3FH4R2) keep the standard build, and the installer says so. When a release has no PSRAM build, the installer says so and uses the standard build.
+- **📂 Local Firmware Check**: a `.bin` file chosen on the computer is read before flashing: the installer warns when it is not an ESP32 firmware image, when it needs PSRAM that the board does not have, or when it is a standard build for a PSRAM board.
 - **🔒 Cryptographic Integrity & Security**: Official firmware binaries are verified using **Minisign** digital signatures against the official Open Firenet community public key before flashing.
 - **📶 Guided USB Wi-Fi Setup**: Provision Wi-Fi credentials over serial with a single click or terminal command. The installer waits for the dongle's confirmation.
 - **🔑 Update Password** (dongle firmware 4.0 or later): set or remove, over USB, a password that the dongle then asks for at each wireless update. The installer asks for it when the dongle has one.
@@ -136,20 +138,23 @@ For SSH remote sessions, headless servers, or terminal enthusiasts:
 ./open-firenet-installer --cli
 ```
 
+The menu follows the system's language; `--lang` (`fr`, `en`, `de`, `it` or `es`) chooses another one, and entry 8 switches it while the menu is open.
+
 ```text
 ╔═══════════════════════════════════════════════════════════════╗
 ║                 🔥  OPEN-FIRENET INSTALLER  🔥                ║
-║      Cross-platform USB flasher and OTA update assistant      ║
+║       Cross-platform USB flashing and update assistant        ║
 ╚═══════════════════════════════════════════════════════════════╝
 
 ? What would you like to do?
 ❯ 🔍 1. Scan local network (discover dongle & stove status)
-  ⚡ 2. Flash dongle over USB (first-time install / factory reset)
-  📡 3. Update dongle wirelessly over Wi-Fi (OTA)
+  ⚡ 2. Flash dongle via USB (first flash / reinstall)
+  📡 3. Update dongle remotely via Wi-Fi (OTA)
   📶 4. Configure dongle Wi-Fi (via USB Serial)
-  📦 5. View GitHub releases (stable & pre-releases)
-  📟 6. Serial Monitor (inspect live stove communication)
-  🚪 7. Exit
+  📦 5. Browse GitHub versions (releases & pre-releases)
+  📟 6. Serial Monitor (view stove logs live)
+  🚪 7. Quit
+  🌐 8. Switch Language / Changer de langue
 ```
 
 ---
@@ -175,10 +180,13 @@ open-firenet-installer flash --file ./open-firenet-factory.bin
 open-firenet-installer ota --ip 192.168.1.93
 
 # Wirelessly update specifying an official GitHub release
-open-firenet-installer ota --ip 192.168.1.93 --release v4.1.1
+open-firenet-installer ota --ip 192.168.1.93 --release v5.4.0
 
 # Wirelessly update a dongle that has an update password (asked for when left out)
 open-firenet-installer ota --ip 192.168.1.93 --password <password>
+
+# List the releases published on GitHub
+open-firenet-installer list-releases
 
 # Configure Wi-Fi credentials over USB serial
 open-firenet-installer wifi-setup --port /dev/ttyACM0
