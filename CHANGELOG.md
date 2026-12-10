@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- Command line: the help of `--lang` now lists Spanish (`es`), which the installer already accepted.
+
 ## v1.14.1 (2026-12-02)
 
 ### Fixes
