@@ -55,6 +55,17 @@ fn is_open_firenet_port(port_name: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// What a dongle did with a password sent over USB.
+#[derive(Debug, PartialEq, Eq)]
+pub enum PasswordSent {
+    /// Firmware 6.0 or later: the password of the page, the API and wireless updates, in use at once.
+    PageAndUpdates,
+    /// Older firmware: the password of wireless updates only.
+    UpdatesOnly,
+    /// The port closed before the dongle answered; the password was probably saved.
+    Unconfirmed,
+}
+
 pub struct WifiSetup;
 
 impl WifiSetup {
@@ -183,6 +194,21 @@ impl WifiSetup {
             SendOutcome::Confirmed => Ok(true),
             SendOutcome::PortLost => Ok(false),
             SendOutcome::NoAnswer => Err(anyhow!(lang.ota_password_not_confirmed())),
+        }
+    }
+
+    /// Sets the bridge's password over the serial port; an empty one removes it. From bridge firmware 6.0
+    /// (SETWEBPASS) it is asked by its page, its API and for wireless updates; an older bridge does not know that
+    /// command, and gets it as its update password (SETOTAPASS). The bridge only accepts this over USB.
+    pub fn send_bridge_password(port_name: &str, password: &str, lang: crate::cli_i18n::CliLang) -> Result<PasswordSent> {
+        let command = format!("\nSETWEBPASS:{}\n", password);
+        match Self::send_until_confirmed(port_name, &command, "SETWEBPASS OK", &[password], lang)? {
+            SendOutcome::Confirmed => Ok(PasswordSent::PageAndUpdates),
+            SendOutcome::PortLost => Ok(PasswordSent::Unconfirmed),
+            SendOutcome::NoAnswer => {
+                crate::journal::note("no answer to SETWEBPASS: firmware older than 6.0, sending SETOTAPASS");
+                Ok(if Self::send_ota_password(port_name, password, lang)? { PasswordSent::UpdatesOnly } else { PasswordSent::Unconfirmed })
+            }
         }
     }
 

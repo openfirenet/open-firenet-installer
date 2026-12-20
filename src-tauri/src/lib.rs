@@ -8,6 +8,7 @@ pub mod discovery;
 pub mod flasher_ota;
 pub mod flasher_serial;
 pub mod github;
+pub mod http_auth;
 pub mod recorder;
 pub mod wifi_setup;
 
@@ -117,6 +118,11 @@ async fn update_ota_device(
     lang: Option<String>,
 ) -> Result<String, String> {
     let lang = CliLang::from_window(lang.as_deref());
+    // Since bridge firmware 6.0 the update password can also be the one of its page and API: it then lets this
+    // update read the bridge (update slot, PSRAM).
+    if let Some(p) = password.as_deref() {
+        http_auth::remember(&ip, p);
+    }
     tauri::async_runtime::spawn_blocking(move || {
         let bin_path = if let Some(path) = custom_file {
             let path_buf = PathBuf::from(path);
@@ -235,8 +241,11 @@ static RECORDING: std::sync::Mutex<Option<Recording>> = std::sync::Mutex::new(No
 /// Starts recording a heating cycle in the background and returns the file it writes. Lines go to the window as
 /// "record-line" events; "record-done" (changes, file) or "record-error" ends it. The stove is only read.
 #[tauri::command]
-fn start_recording(app: AppHandle, ip: String, minutes: u64, lang: Option<String>) -> Result<String, String> {
+fn start_recording(app: AppHandle, ip: String, minutes: u64, password: Option<String>, lang: Option<String>) -> Result<String, String> {
     let lang = CliLang::from_window(lang.as_deref());
+    if let Some(p) = password.as_deref().filter(|p| !p.is_empty()) {
+        http_auth::remember(&ip, p);
+    }
     let mut current = RECORDING.lock().map_err(|e| e.to_string())?;
     if current.is_some() {
         return Err(lang.record_already_running().to_string());
@@ -317,12 +326,13 @@ fn ota_password_needed(ip: String) -> Option<bool> {
     flasher_ota::OtaFlasher::password_state(ip.trim())
 }
 
-/// Sets (or, with an empty text, removes) the password asked for wireless updates, over the serial port.
+/// Sets (or, with an empty text, removes) the bridge's password over the serial port: wireless updates, and since
+/// bridge firmware 6.0 its page and API.
 #[tauri::command(async)]
 fn set_ota_password(port: String, password: String, lang: Option<String>) -> Result<String, String> {
     let lang = CliLang::from_window(lang.as_deref());
-    let confirmed = journal::outcome(&format!("update password on {}", port), wifi_setup::WifiSetup::send_ota_password(&port, &password, lang)).map_err(|e| e.to_string())?;
-    Ok(if confirmed { lang.ota_password_sent(password.is_empty()) } else { lang.ota_password_probably_saved() }.to_string())
+    let sent = journal::outcome(&format!("bridge password on {}", port), wifi_setup::WifiSetup::send_bridge_password(&port, &password, lang)).map_err(|e| e.to_string())?;
+    Ok(lang.bridge_password_sent(&sent, password.is_empty()).to_string())
 }
 
 /// Opens an address with the system's default program. The window used `cmd /C start <url>`: `start` takes a quoted

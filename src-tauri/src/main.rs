@@ -177,6 +177,11 @@ fn main() -> Result<()> {
 /// Records a heating cycle to a file. The lines typed meanwhile go into the file as notes.
 fn cmd_record(ip: &str, minutes: u64, out: Option<PathBuf>, lang: CliLang) -> Result<()> {
     let path = out.unwrap_or_else(recorder::default_path);
+    // A bridge whose page and API ask for a password (firmware 6.0): it is typed here and kept for this run only.
+    if open_firenet_installer::http_auth::bridge_asks_password(ip) == Some(true) {
+        let password = dialoguer::Password::new().with_prompt(lang.ota_password_prompt()).interact()?;
+        open_firenet_installer::http_auth::remember(ip, &password);
+    }
     println!("{}", lang.record_started(&path.display().to_string(), minutes));
     println!("{}\n", lang.record_hint());
 
@@ -397,8 +402,8 @@ fn cmd_ota_password(port: Option<String>, lang: CliLang) -> Result<()> {
         .with_prompt(lang.ota_password_set_prompt())
         .allow_empty_password(true)
         .interact()?;
-    let confirmed = WifiSetup::send_ota_password(&selected_port, &password, lang)?;
-    let done = if confirmed { lang.ota_password_sent(password.is_empty()) } else { lang.ota_password_probably_saved() };
+    let sent = WifiSetup::send_bridge_password(&selected_port, &password, lang)?;
+    let done = lang.bridge_password_sent(&sent, password.is_empty());
     println!("{} {}", "✔".green().bold(), done);
     Ok(())
 }
@@ -430,6 +435,9 @@ fn cmd_ota(ip: &str, file: Option<PathBuf>, release: Option<String>, password: O
         None if OtaFlasher::password_is_set(ip) => Some(dialoguer::Password::new().with_prompt(lang.ota_password_prompt()).interact()?),
         None => None,
     };
+    if let Some(p) = password.as_deref() {
+        open_firenet_installer::http_auth::remember(ip, p);
+    }
     OtaFlasher::flash_arduino_ota(ip, &bin_path, password.as_deref(), lang, |_pct, _msg| {})?;
     Ok(())
 }

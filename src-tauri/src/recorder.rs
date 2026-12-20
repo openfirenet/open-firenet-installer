@@ -131,12 +131,8 @@ pub fn default_file_name(epoch_secs: u64) -> String {
 }
 
 fn fetch_state(ip: &str) -> Result<Value> {
-    let url = format!("http://{}/api/state", ip);
-    let resp = ureq::get(&url).timeout(Duration::from_secs(4)).call().map_err(|e| anyhow!(e.to_string()))?;
-    // A bridge up to firmware 4.1.0 can put a byte that is not valid UTF-8 in its state: read it leniently.
-    let mut bytes = Vec::new();
-    std::io::Read::read_to_end(&mut resp.into_reader(), &mut bytes)?;
-    Ok(serde_json::from_str(&String::from_utf8_lossy(&bytes))?)
+    // With the bridge's password when its page and API ask for one (firmware 6.0), see http_auth.
+    crate::http_auth::get_json(ip, "/api/state", Duration::from_secs(4)).map_err(|e| anyhow!(e))
 }
 
 /// What a recording reports while it runs.

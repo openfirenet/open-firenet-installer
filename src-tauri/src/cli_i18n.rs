@@ -757,19 +757,28 @@ impl CliLang {
     }
     pub fn ota_password_prompt(&self) -> &'static str {
         tr!(self,
-            "Mot de passe de mise à jour de la clé",
-            "Update password of the dongle",
-            "Update-Passwort des Dongles",
-            "Password di aggiornamento del dongle",
-            "Contraseña de actualización del pincho")
+            "Mot de passe de la clé",
+            "Password of the dongle",
+            "Passwort des Dongles",
+            "Password del dongle",
+            "Contraseña del pincho")
     }
     pub fn ota_password_set_prompt(&self) -> &'static str {
         tr!(self,
-            "Nouveau mot de passe de mise à jour (vide pour le retirer)",
-            "New update password (empty to remove it)",
-            "Neues Update-Passwort (leer, um es zu entfernen)",
-            "Nuova password di aggiornamento (vuota per rimuoverla)",
-            "Nueva contraseña de actualización (vacía para eliminarla)")
+            "Nouveau mot de passe de la clé, pour les mises à jour et depuis le firmware 6.0 sa page et son API (vide pour le retirer)",
+            "New password of the dongle, for updates and since firmware 6.0 its page and API (empty to remove it)",
+            "Neues Passwort des Dongles, für Updates und seit Firmware 6.0 seine Seite und API (leer, um es zu entfernen)",
+            "Nuova password del dongle, per gli aggiornamenti e dal firmware 6.0 la sua pagina e API (vuota per rimuoverla)",
+            "Nueva contraseña del pincho, para las actualizaciones y desde el firmware 6.0 su página y API (vacía para eliminarla)")
+    }
+    /// Shown instead of the stove's state for a dongle whose page and API ask for a password (firmware 6.0).
+    pub fn bridge_locked(&self) -> &'static str {
+        tr!(self,
+            "Protégée par mot de passe",
+            "Password protected",
+            "Passwortgeschützt",
+            "Protetto da password",
+            "Protegido con contraseña")
     }
     pub fn wifi_not_confirmed(&self) -> &'static str {
         tr!(self,
@@ -818,6 +827,26 @@ impl CliLang {
                 "Update-Passwort auf dem Dongle gespeichert. Es wird bei jedem drahtlosen Update abgefragt.",
                 "Password di aggiornamento salvata sul dongle. Verrà richiesta a ogni aggiornamento tramite Wi-Fi.",
                 "Contraseña de actualización guardada en el pincho. Se solicitará en cada actualización inalámbrica.")
+        }
+    }
+    /// End of a password sent over USB: what the dongle took, and from when it is asked.
+    pub fn bridge_password_sent(&self, sent: &crate::wifi_setup::PasswordSent, removed: bool) -> &'static str {
+        use crate::wifi_setup::PasswordSent;
+        match (sent, removed) {
+            (PasswordSent::PageAndUpdates, false) => tr!(self,
+                "Mot de passe enregistré sur la clé. Sa page, son API et les mises à jour sans fil le demandent dès maintenant (nom d'utilisateur : admin).",
+                "Password saved on the dongle. Its page, its API and wireless updates ask for it from now on (user name: admin).",
+                "Passwort auf dem Dongle gespeichert. Seine Seite, seine API und drahtlose Updates fragen ab jetzt danach (Benutzername: admin).",
+                "Password salvata sul dongle. La sua pagina, la sua API e gli aggiornamenti tramite Wi-Fi la richiedono da adesso (nome utente: admin).",
+                "Contraseña guardada en el pincho. Su página, su API y las actualizaciones inalámbricas la piden desde ahora (usuario: admin)."),
+            (PasswordSent::PageAndUpdates, true) => tr!(self,
+                "Mot de passe retiré de la clé. Sa page, son API et les mises à jour sans fil ne le demandent plus.",
+                "Password removed from the dongle. Its page, its API and wireless updates no longer ask for it.",
+                "Passwort vom Dongle entfernt. Seine Seite, seine API und drahtlose Updates fragen nicht mehr danach.",
+                "Password rimossa dal dongle. La sua pagina, la sua API e gli aggiornamenti tramite Wi-Fi non la richiedono più.",
+                "Contraseña eliminada del pincho. Su página, su API y las actualizaciones inalámbricas ya no la piden."),
+            (PasswordSent::UpdatesOnly, removed) => self.ota_password_sent(removed),
+            (PasswordSent::Unconfirmed, _) => self.ota_password_probably_saved(),
         }
     }
     pub fn ota_waiting_reply(&self, attempt: u32, of: u32) -> String {
