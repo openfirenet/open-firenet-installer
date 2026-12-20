@@ -1831,6 +1831,7 @@ btnRecordStart.addEventListener("click", async () => {
     const file = await invoke("start_recording", {
       ip,
       minutes: parseInt(document.getElementById("record-minutes").value, 10) || 120,
+      password: document.getElementById("record-password").value || null,
       lang: getLang(),
     });
     recordStatus.textContent = t("recordRunning").replace("{file}", file);

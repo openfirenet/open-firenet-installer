@@ -66,7 +66,7 @@ Records what the stove reports during a heating cycle to a file you can attach t
 - **📂 Local Firmware Check**: a `.bin` file chosen on the computer is read before flashing: the installer warns when it is not an ESP32 firmware image, when it needs PSRAM that the board does not have, or when it is a standard build for a PSRAM board.
 - **🔒 Cryptographic Integrity & Security**: Official firmware binaries are verified using **Minisign** digital signatures against the official Open Firenet community public key before flashing.
 - **📶 Guided USB Wi-Fi Setup**: Provision Wi-Fi credentials over serial with a single click or terminal command. The installer waits for the dongle's confirmation.
-- **🔑 Update Password** (dongle firmware 4.0 or later): set or remove, over USB, a password that the dongle then asks for at each wireless update. The installer asks for it when the dongle has one.
+- **🔑 Dongle Password** (dongle firmware 4.0 or later): set or remove, over USB, a password that the dongle then asks for at each wireless update and, since firmware 6.0, on its web page and its API (user name `admin`). The installer asks for it when the dongle has one, for an update or a recording.
 - **📈 Heating Cycle Recorder**: records what the stove reports during a heating cycle to a file, to attach to an issue. The stove is only read.
 - **🆕 Update Notice**: the window tells when a newer installer is available.
 - **🧾 Journal for a Report**: the window saves, on request, a file of what the installer did (each step of its exchanges with the dongle, each failure with the system's error code), to attach to a report. The Wi-Fi name and the passwords are masked. On the command line, `--debug` prints it as it goes.
@@ -191,7 +191,7 @@ open-firenet-installer list-releases
 # Configure Wi-Fi credentials over USB serial
 open-firenet-installer wifi-setup --port /dev/ttyACM0
 
-# Set or remove the dongle's update password over USB serial (an empty password removes it)
+# Set or remove the dongle's password over USB serial (an empty password removes it)
 open-firenet-installer ota-password --port /dev/ttyACM0
 
 # Look at the dongle plugged in over USB, without writing to it (chip, flash size, partition table)

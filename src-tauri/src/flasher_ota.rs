@@ -24,18 +24,10 @@ impl OtaFlasher {
 
     /// Size of the stick's update slot, as reported by its firmware (`device.ota_slot_bytes`), when it reports one.
     pub fn ota_slot_bytes(ip: &str) -> Option<usize> {
-        let url = format!("http://{}/api/state", ip);
-        let resp = match ureq::get(&url).timeout(Duration::from_millis(2500)).call() {
-            Ok(r) => r,
-            Err(e) => {
-                crate::journal::note(format!("OTA slot query for {} failed: {}", ip, e));
-                return None;
-            }
-        };
-        let state: serde_json::Value = match resp.into_json() {
+        let state = match crate::http_auth::get_json(ip, "/api/state", Duration::from_millis(2500)) {
             Ok(s) => s,
             Err(e) => {
-                crate::journal::note(format!("OTA slot JSON parse for {} failed: {}", ip, e));
+                crate::journal::note(format!("OTA slot query for {} failed: {}", ip, e));
                 return None;
             }
         };
@@ -79,19 +71,20 @@ impl OtaFlasher {
     }
 
     /// The same, telling apart a bridge that could not be asked (`None`) from one that answered. A bridge whose
-    /// firmware is older than 4.0 answers without the field: it has no password.
+    /// firmware is older than 4.0 answers without the field: it has no password. A bridge whose page and API ask
+    /// for a password (firmware 6.0) asks the same one for updates.
     pub fn password_state(ip: &str) -> Option<bool> {
-        let url = format!("http://{}/api/state", ip);
-        let state = ureq::get(&url).timeout(Duration::from_millis(1500)).call().ok()?
-            .into_json::<serde_json::Value>().ok()?;
-        Some(state.get("device").and_then(|d| d.get("ota_password_set")).and_then(|v| v.as_bool()).unwrap_or(false))
+        use crate::http_auth::HttpError;
+        match crate::http_auth::get_json(ip, "/api/state", Duration::from_millis(1500)) {
+            Ok(state) => Some(state.get("device").and_then(|d| d.get("ota_password_set")).and_then(|v| v.as_bool()).unwrap_or(false)),
+            Err(HttpError::PasswordNeeded | HttpError::PasswordWrong | HttpError::TooManyAttempts) => Some(true),
+            Err(HttpError::Other(_)) => None,
+        }
     }
 
     /// The firmware variant reported by the bridge (`device.firmware_variant`, e.g. "psram" or "standard").
     pub fn firmware_variant(ip: &str) -> Option<String> {
-        let url = format!("http://{}/api/state", ip);
-        let state = ureq::get(&url).timeout(Duration::from_millis(1500)).call().ok()?
-            .into_json::<serde_json::Value>().ok()?;
+        let state = crate::http_auth::get_json(ip, "/api/state", Duration::from_millis(1500)).ok()?;
         state.get("device")
             .and_then(|d| d.get("firmware_variant"))
             .and_then(|v| v.as_str())
@@ -100,11 +93,9 @@ impl OtaFlasher {
 
     /// Whether the device runs the PSRAM build or has PSRAM that build can use (octal, 8 or 16 MB).
     pub fn is_psram_device(ip: &str) -> bool {
-        let url = format!("http://{}/api/state", ip);
-        let state = match ureq::get(&url).timeout(Duration::from_millis(1500)).call().ok()
-            .and_then(|r| r.into_json::<serde_json::Value>().ok()) {
-            Some(s) => s,
-            None => return false,
+        let state = match crate::http_auth::get_json(ip, "/api/state", Duration::from_millis(1500)) {
+            Ok(s) => s,
+            Err(_) => return false,
         };
         let dev = match state.get("device") {
             Some(d) => d,
@@ -325,7 +316,8 @@ impl OtaFlasher {
         for attempt in 1..=20 {
             thread::sleep(Duration::from_secs(1));
             on_progress(100, &lang.waiting_reconnect(attempt, 20));
-            let url = format!("http://{}/api/state", ip);
+            // A bridge that asks for a password (401) is up as well.
+            let url = format!("http://{}/api/version", ip);
             if let Ok(resp) = ureq::get(&url).timeout(Duration::from_millis(800)).call() {
                 if resp.status() == 200 {
                     println!("{}", lang.rebooted_online().green());

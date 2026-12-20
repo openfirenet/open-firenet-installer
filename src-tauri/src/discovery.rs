@@ -77,10 +77,12 @@ impl NetworkScanner {
         }
 
         let url = format!("http://{}/api/state", ip);
-        let resp = ureq::get(&url)
-            .timeout(Duration::from_millis(1500))
-            .call()
-            .ok()?;
+        let resp = match ureq::get(&url).timeout(Duration::from_millis(1500)).call() {
+            Ok(r) => r,
+            // Its page and API ask for a password (firmware 6.0): still listed, from /api/version, which stays open.
+            Err(ureq::Error::Status(401, _)) => return Self::probe_locked(ip, lang),
+            Err(_) => return None,
+        };
 
         if resp.status() == 200 {
             if let Ok(state) = resp.into_json::<ApiState>() {
@@ -125,6 +127,23 @@ impl NetworkScanner {
             }
         }
         None
+    }
+
+    /// A bridge that asks for a password: its version only, from /api/version.
+    fn probe_locked(ip: &str, lang: CliLang) -> Option<DiscoveredDongle> {
+        let ver_url = format!("http://{}/api/version", ip);
+        let v: serde_json::Value = ureq::get(&ver_url).timeout(Duration::from_millis(1500)).call().ok()?.into_json().ok()?;
+        if v.get("app").and_then(|a| a.as_str()) != Some("Open Firenet") {
+            return None;
+        }
+        Some(DiscoveredDongle {
+            ip: ip.to_string(),
+            hostname: "open-firenet.local".to_string(),
+            firmware_version: v.get("version").and_then(|x| x.as_str()).map(str::to_string).unwrap_or_else(|| lang.version_unknown().to_string()),
+            stove_model: "RIKA".to_string(),
+            stove_state: format!("🔒 {}", lang.bridge_locked()),
+            wifi_rssi: "--".to_string(),
+        })
     }
 
     /// Effectue un scan rapide en parallèle sur le sous-réseau local (ex: 192.168.1.1..254)

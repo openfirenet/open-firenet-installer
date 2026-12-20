@@ -174,7 +174,7 @@
           </div>
 
           <div class="form-group hidden" id="ota-password-group">
-            <label for="ota-password" data-i18n="labelOtaPassword">Mot de passe de mise à jour de la clé :</label>
+            <label for="ota-password" data-i18n="labelOtaPassword">Mot de passe de la clé :</label>
             <input type="password" id="ota-password" autocomplete="off" />
           </div>
 
@@ -337,13 +337,13 @@
           <hr class="wifi-section-divider" />
 
           <div class="form-group ota-pass-group">
-            <label for="ota-newpass" data-i18n="labelOtaNewPass">Mot de passe de mise à jour (optionnel) :</label>
+            <label for="ota-newpass" data-i18n="labelOtaNewPass">Mot de passe de la clé (optionnel) :</label>
             <input type="password" id="ota-newpass" autocomplete="new-password" />
-            <p class="status-msg desc-hint" data-i18n="otaNewPassDesc">Demandé ensuite à chaque mise à jour sans fil. Laissez vide et validez pour le retirer. Il ne se règle que par USB.</p>
+            <p class="status-msg desc-hint" data-i18n="otaNewPassDesc">Demandé à chaque mise à jour sans fil et, depuis le firmware 6.0, par la page de la clé et son API (nom d'utilisateur : admin). Laissez vide et validez pour le retirer. Il ne se règle que par USB.</p>
           </div>
           <div class="action-row">
             <button id="btn-set-otapass" class="btn btn-secondary" disabled>
-              <span class="btn-icon" data-icon="save"></span> <span data-i18n="btnSetOtaPass">Enregistrer le mot de passe de mise à jour</span>
+              <span class="btn-icon" data-icon="save"></span> <span data-i18n="btnSetOtaPass">Enregistrer le mot de passe</span>
             </button>
           </div>
           <p id="otapass-status-text" class="status-msg"></p>
@@ -370,6 +370,10 @@
           <div class="form-group">
             <label for="record-ip" data-i18n="labelRecordIp">Adresse de la clé :</label>
             <input type="text" id="record-ip" placeholder="192.168.1.93" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="record-password" data-i18n="labelRecordPassword">Mot de passe de la clé (seulement si elle en demande un) :</label>
+            <input type="password" id="record-password" autocomplete="off" />
           </div>
           <div class="form-group">
             <label for="record-minutes" data-i18n="labelRecordMinutes">Durée maximale (minutes) :</label>
