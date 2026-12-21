@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.15.0 (2026-12-21)
 
 ### New
 - Dongle password: the update password now also protects the dongle's page and API from dongle firmware 6.0 (user name `admin`). The installer finds a protected dongle on the network, and asks for its password for an update or a recording (new field in the Record tab). (openfirenet/open-firenet#183)
